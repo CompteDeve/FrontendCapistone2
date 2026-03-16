@@ -1,507 +1,479 @@
-// import { useState, useEffect, useRef } from 'react';
-// import dynamic from 'next/dynamic';
-// import Layout from '../components/Layout';
-// import styles from '../styles/Predict.module.css';
-// import * as Hi from 'react-icons/hi';
-// import { toast, Toaster } from 'react-hot-toast';
+// pages/predict.tsx
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import Layout from "../components/Layout";
+import styles from "../styles/Predict.module.css";
+import { toast, Toaster } from "react-hot-toast";
 
-// const Map = dynamic(() => import('../components/Map'), { ssr: false });
+// Import dynamique de la carte pour éviter le SSR
+const MapComponent = dynamic(() => import("../components/Map"), { ssr: false });
 
-// interface QuartierData {
-//   nb_annonces: number;
-//   prix_moyen_mru: number;
-//   prix_m2_moyen_mru: number;
-//   surface_moyenne_m2: number;
-//   latitude: number;
-//   longitude: number;
-//   pois?: Array<{ type: string; lat: number; lon: number; name: string }>;
-// }
+// Données des quartiers avec TOUTES les informations géographiques (les vraies valeurs du dataset)
+const quartiersInfo: Record<string, any> = {
+  "Tevragh Zeina": { 
+    quartier_encoded: 8013969.43699732, 
+    latitude: 18.120, 
+    longitude: -15.970, 
+    dist_centre_ville_km: 4.225776690673765, 
+    dist_aeroport_km: 5.873823428650048, 
+    dist_plage_km: 4.641185531091832, 
+    nb_ecoles_1km: 3, 
+    nb_mosquees_1km: 3, 
+    nb_commerce_1km: 16, 
+    nb_hopitaux_1km: 0, 
+    nb_total_pois_1km: 22 
+  },
+  "Ksar": { 
+    quartier_encoded: 3612504.347826087, 
+    latitude: 18.100, 
+    longitude: -15.960, 
+    dist_centre_ville_km: 0.0035805905757335, 
+    dist_aeroport_km: 1.7708127278455823, 
+    dist_plage_km: 6.797640291921312, 
+    nb_ecoles_1km: 6, 
+    nb_mosquees_1km: 3, 
+    nb_commerce_1km: 60, 
+    nb_hopitaux_1km: 5, 
+    nb_total_pois_1km: 74 
+  },
+  "Sebkha": { 
+    quartier_encoded: 3780000.0, 
+    latitude: 18.085, 
+    longitude: -15.978, 
+    dist_centre_ville_km: 5.511701895622153, 
+    dist_aeroport_km: 7.12984052327072, 
+    dist_plage_km: 1.6815406951894047, 
+    nb_ecoles_1km: 7, 
+    nb_mosquees_1km: 10, 
+    nb_commerce_1km: 49, 
+    nb_hopitaux_1km: 0, 
+    nb_total_pois_1km: 66 
+  },
+  "Arafat": { 
+    quartier_encoded: 1676908.1967213114, 
+    latitude: 18.050, 
+    longitude: -15.950, 
+    dist_centre_ville_km: 6.555869546570189, 
+    dist_aeroport_km: 7.209088782152204, 
+    dist_plage_km: 6.506583074063328, 
+    nb_ecoles_1km: 14, 
+    nb_mosquees_1km: 21, 
+    nb_commerce_1km: 23, 
+    nb_hopitaux_1km: 2, 
+    nb_total_pois_1km: 60 
+  },
+  "Dar Naim": { 
+    quartier_encoded: 2460492.68292683, 
+    latitude: 18.115, 
+    longitude: -15.920, 
+    dist_centre_ville_km: 5.518093685011725, 
+    dist_aeroport_km: 3.7921392805199456, 
+    dist_plage_km: 12.297214781271224, 
+    nb_ecoles_1km: 2, 
+    nb_mosquees_1km: 8, 
+    nb_commerce_1km: 2, 
+    nb_hopitaux_1km: 1, 
+    nb_total_pois_1km: 13 
+  },
+  "Toujounine": { 
+    quartier_encoded: 1571960.0, 
+    latitude: 18.070, 
+    longitude: -15.905, 
+    dist_centre_ville_km: 6.798401097987022, 
+    dist_aeroport_km: 5.760954844879263, 
+    dist_plage_km: 11.48021623371264, 
+    nb_ecoles_1km: 6, 
+    nb_mosquees_1km: 5, 
+    nb_commerce_1km: 4, 
+    nb_hopitaux_1km: 1, 
+    nb_total_pois_1km: 16 
+  },
+  "Teyarett": { 
+    quartier_encoded: 3330685.925925926, 
+    latitude: 18.090, 
+    longitude: -15.900, 
+    dist_centre_ville_km: 7.200246788349669, 
+    dist_aeroport_km: 5.984872496035576, 
+    dist_plage_km: 13.691263479642489, 
+    nb_ecoles_1km: 0, 
+    nb_mosquees_1km: 0, 
+    nb_commerce_1km: 0, 
+    nb_hopitaux_1km: 0, 
+    nb_total_pois_1km: 0 
+  },
+  "Riyadh": { 
+    quartier_encoded: 3440769.230769231, 
+    latitude: 18.040, 
+    longitude: -15.930, 
+    dist_centre_ville_km: 10.516813641742964, 
+    dist_aeroport_km: 10.976270505447667, 
+    dist_plage_km: 9.526247555589936, 
+    nb_ecoles_1km: 5, 
+    nb_mosquees_1km: 27, 
+    nb_commerce_1km: 2, 
+    nb_hopitaux_1km: 1, 
+    nb_total_pois_1km: 35 
+  }
+};
 
-// export default function Predict() {
-//   const [quartiersData, setQuartiersData] = useState<Record<string, QuartierData> | null>(null);
-//   const [formData, setFormData] = useState({
-//     type: 'appartement',
-//     surface: 100,
-//     chambres: 3,
-//     quartier: '',
-//   });
-//   const [prediction, setPrediction] = useState<any>(null);
-//   const resultRef = useRef<HTMLDivElement>(null);
-
-//   useEffect(() => {
-//     fetch('/quartiers_data.json')
-//       .then(res => res.json())
-//       .then(data => {
-//         const enrichedData: Record<string, QuartierData> = {};
-//         for (const [key, val] of Object.entries(data)) {
-//           enrichedData[key] = {
-//             ...(val as QuartierData),
-//             pois: [
-//               { type: 'school', lat: (val as any).latitude + 0.001, lon: (val as any).longitude - 0.001, name: 'École primaire' },
-//               { type: 'mosque', lat: (val as any).latitude - 0.002, lon: (val as any).longitude + 0.002, name: 'Mosquée du quartier' },
-//               { type: 'shop', lat: (val as any).latitude + 0.002, lon: (val as any).longitude + 0.001, name: 'Supermarché' },
-//             ]
-//           };
-//         }
-//         setQuartiersData(enrichedData);
-//       });
-//   }, []);
-
-//   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-//     setFormData({ ...formData, [e.target.name]: e.target.value });
-//     setPrediction(null);
-//   };
-
-//   const handleSubmit = (e: React.FormEvent) => {
-//     e.preventDefault();
-//     if (!formData.quartier || !quartiersData) return;
-
-//     const quartier = quartiersData[formData.quartier];
-//     const basePrixM2 = quartier.prix_m2_moyen_mru;
-//     let coeffType = 1.0;
-//     if (formData.type === 'maison') coeffType = 1.2;
-//     else if (formData.type === 'terrain') coeffType = 0.8;
-
-//     const prixM2Estime = basePrixM2 * coeffType;
-//     const prixTotal = prixM2Estime * formData.surface;
-//     const intervalMin = prixTotal * 0.9;
-//     const intervalMax = prixTotal * 1.1;
-//     const prixM2Compare = (prixM2Estime / basePrixM2) * 100;
-
-//     setPrediction({
-//       prixMRU: Math.round(prixTotal),
-//       prixEUR: Math.round(prixTotal / 60),
-//       intervalMin: Math.round(intervalMin),
-//       intervalMax: Math.round(intervalMax),
-//       prixM2Estime: Math.round(prixM2Estime),
-//       prixM2MoyenQuartier: basePrixM2,
-//       prixM2Compare: prixM2Compare.toFixed(1),
-//     });
-
-//     toast.success('Estimation calculée avec succès !', {
-//       icon: '🎉',
-//       style: { borderRadius: '10px', background: '#333', color: '#fff' },
-//     });
-
-//     setTimeout(() => {
-//       resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-//     }, 100);
-//   };
-
-//   if (!quartiersData) {
-//     return (
-//       <Layout title="Prédiction - Immo Mauritanie">
-//         <div className={styles.loadingContainer}>
-//           <div className={styles.spinner}></div>
-//         </div>
-//       </Layout>
-//     );
-//   }
-
-//   return (
-//     <Layout title="Prédiction - Immo Mauritanie">
-//       <Toaster position="top-right" reverseOrder={false} />
-//       <div className="container">
-//         <h1 className={styles.pageTitle}>Estimez votre bien</h1>
-
-//         <div className={styles.grid}>
-//           <div className={styles.formCard}>
-//             <form onSubmit={handleSubmit}>
-//               <div className={styles.formGroup}>
-//                 <label htmlFor="type">
-//                   <Hi.HiHome className={styles.inputIcon} /> Type de bien
-//                 </label>
-//                 <select id="type" name="type" value={formData.type} onChange={handleChange}>
-//                   <option value="appartement">Appartement</option>
-//                   <option value="maison">Maison</option>
-//                   <option value="terrain">Terrain</option>
-//                 </select>
-//               </div>
-
-//               <div className={styles.formGroup}>
-//                 <label htmlFor="surface">
-//                   <Hi.HiOutlineViewGrid className={styles.inputIcon} /> Surface (m²)
-//                 </label>
-//                 <input
-//                   type="number"
-//                   id="surface"
-//                   name="surface"
-//                   min="10"
-//                   max="1000"
-//                   value={formData.surface}
-//                   onChange={handleChange}
-//                 />
-//               </div>
-
-//               <div className={styles.formGroup}>
-//                 <label htmlFor="chambres">
-//                   <Hi.HiUserGroup className={styles.inputIcon} /> Nombre de chambres
-//                 </label>
-//                 <input
-//                   type="number"
-//                   id="chambres"
-//                   name="chambres"
-//                   min="1"
-//                   max="10"
-//                   value={formData.chambres}
-//                   onChange={handleChange}
-//                 />
-//               </div>
-
-//               <div className={styles.formGroup}>
-//                 <label htmlFor="quartier">
-//                   <Hi.HiLocationMarker className={styles.inputIcon} /> Quartier
-//                 </label>
-//                 <select id="quartier" name="quartier" value={formData.quartier} onChange={handleChange} required>
-//                   <option value="">Sélectionnez un quartier</option>
-//                   {Object.keys(quartiersData).map(q => (
-//                     <option key={q} value={q}>{q}</option>
-//                   ))}
-//                 </select>
-//               </div>
-
-//               <button type="submit" className={styles.submitBtn}>
-//                 <Hi.HiCalculator className={styles.btnIcon} />
-//                 Estimer le prix
-//               </button>
-//             </form>
-//           </div>
-
-//           <div className={styles.mapCard}>
-//             <h3>
-//               <Hi.HiMap className={styles.mapTitleIcon} /> Quartier sélectionné
-//             </h3>
-//             {formData.quartier && quartiersData[formData.quartier] ? (
-//               <div className={styles.mapWrapper}>
-//                 <Map
-//                   lat={quartiersData[formData.quartier].latitude}
-//                   lon={quartiersData[formData.quartier].longitude}
-//                   quartier={formData.quartier}
-//                   pois={quartiersData[formData.quartier].pois}
-//                 />
-//                 <div className={styles.mapLegend}>
-//                   <span><img src="/icons/school.png" alt="École" width={20} /> École</span>
-//                   <span><img src="/icons/mosque.png" alt="Mosquée" width={20} /> Mosquée</span>
-//                   <span><img src="/icons/shop.png" alt="Commerce" width={20} /> Commerce</span>
-//                 </div>
-//               </div>
-//             ) : (
-//               <div className={styles.mapPlaceholder}>
-//                 <Hi.HiLocationMarker className={styles.placeholderIcon} />
-//                 <p>Sélectionnez un quartier pour afficher la carte et ses points d'intérêt</p>
-//               </div>
-//             )}
-//           </div>
-//         </div>
-
-//         <div ref={resultRef}>
-//           {prediction && (
-//             <div className={styles.resultCard}>
-//               <h2>
-//                 <Hi.HiChartBar className={styles.resultIcon} /> Résultat de l'estimation
-//               </h2>
-//               <div className={styles.priceGrid}>
-//                 <div className={styles.priceBox}>
-//                   <span className={styles.priceLabel}>Prix estimé (MRU)</span>
-//                   <span className={styles.priceValue}>{prediction.prixMRU.toLocaleString()} MRU</span>
-//                 </div>
-//                 <div className={styles.priceBox}>
-//                   <span className={styles.priceLabel}>Prix estimé (EUR)</span>
-//                   <span className={styles.priceValue}>{prediction.prixEUR.toLocaleString()} €</span>
-//                 </div>
-//               </div>
-
-//               <div className={styles.interval}>
-//                 <p>Intervalle de confiance (90%)</p>
-//                 <p className={styles.intervalRange}>
-//                   {prediction.intervalMin.toLocaleString()} MRU - {prediction.intervalMax.toLocaleString()} MRU
-//                 </p>
-//               </div>
-
-//               <div className={styles.compare}>
-//                 <div className={styles.compareItem}>
-//                   <span>Prix au m² estimé</span>
-//                   <strong>{prediction.prixM2Estime.toLocaleString()} MRU</strong>
-//                 </div>
-//                 <div className={styles.compareItem}>
-//                   <span>Prix moyen du quartier</span>
-//                   <strong>{prediction.prixM2MoyenQuartier.toLocaleString()} MRU</strong>
-//                 </div>
-//                 <div className={`${styles.compareBadge} ${prediction.prixM2Compare < 100 ? styles.below : styles.above}`}>
-//                   {prediction.prixM2Compare < 100 ? '⬇️ Inférieur' : '⬆️ Supérieur'} à la moyenne du quartier
-//                   ({prediction.prixM2Compare}%)
-//                 </div>
-//               </div>
-//             </div>
-//           )}
-//         </div>
-//       </div>
-//     </Layout>
-//   );
-// }
-
-import { useState, useEffect, useRef } from 'react';
-import dynamic from 'next/dynamic';
-import Layout from '../components/Layout';
-import styles from '../styles/Predict.module.css';
-import * as Hi from 'react-icons/hi';
-import { toast, Toaster } from 'react-hot-toast';
-
-const Map = dynamic(() => import('../components/Map'), { ssr: false });
-
-interface QuartierData {
-  nb_annonces: number;
-  prix_moyen_mru: number;
-  prix_m2_moyen_mru: number;
-  surface_moyenne_m2: number;
-  latitude: number;
-  longitude: number;
-  pois?: Array<{ type: string; lat: number; lon: number; name: string }>;
-}
-
-interface PredictionResponse {
-  prixMRU: number;
-  prixEUR: number;
-  intervalMin: number;
-  intervalMax: number;
-  prixM2Estime: number;
-  prixM2MoyenQuartier: number;
-  prixM2Compare: string;
-}
+// URL de l'API (à changer en production)
+const API_URL = "http://localhost:5000/api/predict";
 
 export default function Predict() {
-  const [quartiersData, setQuartiersData] = useState<Record<string, QuartierData> | null>(null);
-  const [formData, setFormData] = useState({
-    type: 'appartement',
-    surface: 100,
-    chambres: 3,
-    quartier: '',
-  });
-  const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const resultRef = useRef<HTMLDivElement>(null);
+  const [prediction, setPrediction] = useState<any>(null);
 
-  useEffect(() => {
-    fetch('/quartiers_data.json')
-      .then(res => res.json())
-      .then(data => {
-        const enrichedData: Record<string, QuartierData> = {};
-        for (const [key, val] of Object.entries(data)) {
-          enrichedData[key] = {
-            ...(val as QuartierData),
-            pois: [
-              { type: 'school', lat: (val as any).latitude + 0.001, lon: (val as any).longitude - 0.001, name: 'École primaire' },
-              { type: 'mosque', lat: (val as any).latitude - 0.002, lon: (val as any).longitude + 0.002, name: 'Mosquée du quartier' },
-              { type: 'shop', lat: (val as any).latitude + 0.002, lon: (val as any).longitude + 0.001, name: 'Supermarché' },
-            ]
-          };
-        }
-        setQuartiersData(enrichedData);
-      });
-  }, []);
+  const [formData, setFormData] = useState({
+    surface_m2: 100,
+    nb_chambres: 3,
+    nb_salons: 1,
+    nb_sdb: 2,
+    quartier: "",
+    age_annonce: 1,
+    has_garage: false,
+    has_jardin: false,
+    has_piscine: false,
+    has_balcon: false,
+    has_meuble: false,
+    has_titre_foncier: false,
+    est_neuf: false,
+  });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setPrediction(null);
+    const { name, value, type } = e.target;
+    const checked = (e.target as HTMLInputElement).checked;
+    setFormData({ ...formData, [name]: type === "checkbox" ? checked : value });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.quartier || !quartiersData) return;
 
+    if (!formData.quartier) {
+      return toast.error("Veuillez sélectionner un quartier");
+    }
+
+    const quartierData = quartiersInfo[formData.quartier];
+    
+    // Calcul du nombre total de pièces (chambres + salons)
+    const nb_pieces_total = Number(formData.nb_chambres) + Number(formData.nb_salons);
+
+    // Construction du payload avec TOUTES les features attendues par l'API
+    const payload = {
+      surface_m2: Number(formData.surface_m2),
+      nb_chambres: Number(formData.nb_chambres),
+      nb_salons: Number(formData.nb_salons),
+      nb_sdb: Number(formData.nb_sdb),
+      quartier_encoded: quartierData.quartier_encoded,
+      latitude: quartierData.latitude,
+      longitude: quartierData.longitude,
+      dist_centre_ville_km: quartierData.dist_centre_ville_km,
+      dist_aeroport_km: quartierData.dist_aeroport_km,
+      dist_plage_km: quartierData.dist_plage_km,
+      nb_ecoles_1km: quartierData.nb_ecoles_1km,
+      nb_mosquees_1km: quartierData.nb_mosquees_1km,
+      nb_commerce_1km: quartierData.nb_commerce_1km,
+      nb_hopitaux_1km: quartierData.nb_hopitaux_1km,
+      nb_total_pois_1km: quartierData.nb_total_pois_1km,
+      nb_pieces_total: nb_pieces_total,
+      has_garage: formData.has_garage ? 1 : 0,
+      has_jardin: formData.has_jardin ? 1 : 0,
+      has_piscine: formData.has_piscine ? 1 : 0,
+      has_balcon: formData.has_balcon ? 1 : 0,
+      has_meuble: formData.has_meuble ? 1 : 0,
+      has_titre_foncier: formData.has_titre_foncier ? 1 : 0,
+      est_neuf: formData.est_neuf ? 1 : 0,
+      age_annonce: Number(formData.age_annonce),
+    };
+
+    console.log("📤 Envoi des données à l'API:", payload);
     setLoading(true);
+
     try {
-      // Appel à l'API Flask (à adapter selon l'URL réelle)
-      const response = await fetch('http://localhost:5000/api/predict', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: formData.type,
-          surface: formData.surface,
-          chambres: formData.chambres,
-          quartier: formData.quartier,
-        }),
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        throw new Error('Erreur lors de la prédiction');
+      const data = await response.json();
+      console.log("📥 Réponse de l'API:", data);
+      
+      if (response.ok) {
+        setPrediction(data);
+        toast.success("Estimation calculée avec succès !");
+      } else {
+        toast.error(data.error || "Erreur lors de l'estimation");
       }
-
-      const data: PredictionResponse = await response.json();
-      setPrediction(data);
-
-      toast.success('Estimation calculée avec succès !', {
-        icon: '🎉',
-        style: { borderRadius: '10px', background: '#333', color: '#fff' },
-      });
-
-      setTimeout(() => {
-        resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
     } catch (error) {
-      console.error(error);
-      toast.error('Erreur de connexion au serveur', {
-        icon: '❌',
-        style: { borderRadius: '10px', background: '#333', color: '#fff' },
-      });
+      console.error("❌ Erreur de connexion:", error);
+      toast.error("Impossible de se connecter au serveur. Vérifiez que l'API est lancée sur http://localhost:5000");
     } finally {
       setLoading(false);
     }
   };
 
-  if (!quartiersData) {
-    return (
-      <Layout title="Prédiction - Immo Mauritanie">
-        <div className={styles.loadingContainer}>
-          <div className={styles.spinner}></div>
-        </div>
-      </Layout>
-    );
-  }
-
   return (
     <Layout title="Prédiction - Immo Mauritanie">
-      <Toaster position="top-right" reverseOrder={false} />
-      <div className="container">
-        <h1 className={styles.pageTitle}>Estimez votre bien</h1>
+      <Toaster position="top-right" />
+      <div className={styles.container}>
+        <h1 className={styles.pageTitle}>Estimez votre bien immobilier</h1>
 
         <div className={styles.grid}>
-          <div className={styles.formCard}>
-            <form onSubmit={handleSubmit}>
-              <div className={styles.formGroup}>
-                <label htmlFor="type">
-                  <Hi.HiHome className={styles.inputIcon} /> Type de bien
-                </label>
-                <select id="type" name="type" value={formData.type} onChange={handleChange}>
-                  <option value="appartement">Appartement</option>
-                  <option value="maison">Maison</option>
-                  <option value="terrain">Terrain</option>
-                </select>
-              </div>
+          {/* FORMULAIRE */}
+          <form onSubmit={handleSubmit} className={styles.formCard}>
+            <div className={styles.formGroup}>
+              <label>
+                <i className={`fas fa-ruler ${styles.inputIcon}`}></i>
+                Surface (m²)
+              </label>
+              <input
+                type="number"
+                name="surface_m2"
+                value={formData.surface_m2}
+                onChange={handleChange}
+                min="1"
+                step="0.1"
+                required
+              />
+            </div>
 
-              <div className={styles.formGroup}>
-                <label htmlFor="surface">
-                  <Hi.HiOutlineViewGrid className={styles.inputIcon} /> Surface (m²)
-                </label>
+            <div className={styles.formGroup}>
+              <label>
+                <i className={`fas fa-bed ${styles.inputIcon}`}></i>
+                Nombre de chambres
+              </label>
+              <input
+                type="number"
+                name="nb_chambres"
+                value={formData.nb_chambres}
+                onChange={handleChange}
+                min="0"
+                required
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label>
+                <i className={`fas fa-couch ${styles.inputIcon}`}></i>
+                Nombre de salons
+              </label>
+              <input
+                type="number"
+                name="nb_salons"
+                value={formData.nb_salons}
+                onChange={handleChange}
+                min="0"
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label>
+                <i className={`fas fa-bath ${styles.inputIcon}`}></i>
+                Nombre de salles de bain
+              </label>
+              <input
+                type="number"
+                name="nb_sdb"
+                value={formData.nb_sdb}
+                onChange={handleChange}
+                min="0"
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label>
+                <i className={`fas fa-map-marker-alt ${styles.inputIcon}`}></i>
+                Quartier
+              </label>
+              <select
+                name="quartier"
+                value={formData.quartier}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Sélectionnez un quartier</option>
+                {Object.keys(quartiersInfo).map((q) => (
+                  <option key={q} value={q}>
+                    {q}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.formGroup}>
+              <label>
+                <i className={`fas fa-calendar-alt ${styles.inputIcon}`}></i>
+                Âge de l'annonce (jours)
+              </label>
+              <input
+                type="number"
+                name="age_annonce"
+                value={formData.age_annonce}
+                onChange={handleChange}
+                min="0"
+              />
+            </div>
+            <div className={styles.formGroup}>
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-warehouse ${styles.checkboxIcon}`}></i>
                 <input
-                  type="number"
-                  id="surface"
-                  name="surface"
-                  min="10"
-                  max="1000"
-                  value={formData.surface}
+                  type="checkbox"
+                  name="has_garage"
+                  checked={formData.has_garage}
                   onChange={handleChange}
                 />
-              </div>
+                <span>Garage</span>
+              </label>
 
-              <div className={styles.formGroup}>
-                <label htmlFor="chambres">
-                  <Hi.HiUserGroup className={styles.inputIcon} /> Nombre de chambres
-                </label>
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-seedling ${styles.checkboxIcon}`}></i>
                 <input
-                  type="number"
-                  id="chambres"
-                  name="chambres"
-                  min="1"
-                  max="10"
-                  value={formData.chambres}
+                  type="checkbox"
+                  name="has_jardin"
+                  checked={formData.has_jardin}
                   onChange={handleChange}
                 />
-              </div>
+                <span>Jardin</span>
+              </label>
 
-              <div className={styles.formGroup}>
-                <label htmlFor="quartier">
-                  <Hi.HiLocationMarker className={styles.inputIcon} /> Quartier
-                </label>
-                <select id="quartier" name="quartier" value={formData.quartier} onChange={handleChange} required>
-                  <option value="">Sélectionnez un quartier</option>
-                  {Object.keys(quartiersData).map(q => (
-                    <option key={q} value={q}>{q}</option>
-                  ))}
-                </select>
-              </div>
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-swimmer ${styles.checkboxIcon}`}></i>
+                <input
+                  type="checkbox"
+                  name="has_piscine"
+                  checked={formData.has_piscine}
+                  onChange={handleChange}
+                />
+                <span>Piscine</span>
+              </label>
 
-              <button type="submit" className={styles.submitBtn} disabled={loading}>
-                {loading ? (
-                  <>Calcul en cours...</>
-                ) : (
-                  <>
-                    <Hi.HiCalculator className={styles.btnIcon} />
-                    Estimer le prix
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-door-open ${styles.checkboxIcon}`}></i>
+                <input
+                  type="checkbox"
+                  name="has_balcon"
+                  checked={formData.has_balcon}
+                  onChange={handleChange}
+                />
+                <span>Balcon</span>
+              </label>
 
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-couch ${styles.checkboxIcon}`}></i>
+                <input
+                  type="checkbox"
+                  name="has_meuble"
+                  checked={formData.has_meuble}
+                  onChange={handleChange}
+                />
+                <span>Meublé</span>
+              </label>
+
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-file-signature ${styles.checkboxIcon}`}></i>
+                <input
+                  type="checkbox"
+                  name="has_titre_foncier"
+                  checked={formData.has_titre_foncier}
+                  onChange={handleChange}
+                />
+                <span>Titre foncier</span>
+              </label>
+
+              <label className={styles.checkboxLabel}>
+                <i className={`fas fa-home ${styles.checkboxIcon}`}></i>
+                <input
+                  type="checkbox"
+                  name="est_neuf"
+                  checked={formData.est_neuf}
+                  onChange={handleChange}
+                />
+                <span>Neuf</span>
+              </label>
+            </div>
+
+            <button type="submit" className={styles.submitBtn} disabled={loading}>
+              <i className={`fas fa-calculator ${styles.btnIcon}`}></i>
+              {loading ? "Calcul en cours..." : "Estimer le prix"}
+            </button>
+          </form>
+
+          {/* CARTE */}
           <div className={styles.mapCard}>
             <h3>
-              <Hi.HiMap className={styles.mapTitleIcon} /> Quartier sélectionné
+              <i className={`fas fa-map ${styles.mapTitleIcon}`}></i>
+              Quartier sélectionné
             </h3>
-            {formData.quartier && quartiersData[formData.quartier] ? (
-              <div className={styles.mapWrapper}>
-                <Map
-                  lat={quartiersData[formData.quartier].latitude}
-                  lon={quartiersData[formData.quartier].longitude}
-                  quartier={formData.quartier}
-                  pois={quartiersData[formData.quartier].pois}
-                />
-                <div className={styles.mapLegend}>
-                  <span><img src="/icons/school.png" alt="École" width={20} /> École</span>
-                  <span><img src="/icons/mosque.png" alt="Mosquée" width={20} /> Mosquée</span>
-                  <span><img src="/icons/shop.png" alt="Commerce" width={20} /> Commerce</span>
+            {formData.quartier ? (
+              <>
+                <div className={styles.mapWrapper}>
+                  <MapComponent
+                    lat={quartiersInfo[formData.quartier].latitude}
+                    lon={quartiersInfo[formData.quartier].longitude}
+                    quartier={formData.quartier}
+                  />
                 </div>
-              </div>
+                <div className={styles.mapLegend}>
+                  <span><i className="fas fa-map-pin" style={{color: 'var(--secondary)'}}></i> {formData.quartier}</span>
+                  <span><i className="fas fa-store" style={{color: 'var(--accent)'}}></i> Commerces: {quartiersInfo[formData.quartier].nb_commerce_1km}</span>
+                  <span><i className="fas fa-school" style={{color: 'var(--primary)'}}></i> Écoles: {quartiersInfo[formData.quartier].nb_ecoles_1km}</span>
+                  <span><i className="fas fa-mosque" style={{color: 'var(--success)'}}></i> Mosquées: {quartiersInfo[formData.quartier].nb_mosquees_1km}</span>
+                </div>
+              </>
             ) : (
               <div className={styles.mapPlaceholder}>
-                <Hi.HiLocationMarker className={styles.placeholderIcon} />
-                <p>Sélectionnez un quartier pour afficher la carte et ses points d'intérêt</p>
+                <i className={`fas fa-map-marked-alt ${styles.placeholderIcon}`}></i>
+                <p>Sélectionnez un quartier pour afficher la carte</p>
               </div>
             )}
           </div>
         </div>
 
-        <div ref={resultRef}>
-          {prediction && (
-            <div className={styles.resultCard}>
-              <h2>
-                <Hi.HiChartBar className={styles.resultIcon} /> Résultat de l'estimation
-              </h2>
-              <div className={styles.priceGrid}>
-                <div className={styles.priceBox}>
-                  <span className={styles.priceLabel}>Prix estimé (MRU)</span>
-                  <span className={styles.priceValue}>{prediction.prixMRU.toLocaleString()} MRU</span>
-                </div>
-                <div className={styles.priceBox}>
-                  <span className={styles.priceLabel}>Prix estimé (EUR)</span>
-                  <span className={styles.priceValue}>{prediction.prixEUR.toLocaleString()} €</span>
-                </div>
+        {/* RÉSULTAT */}
+        {prediction && (
+          <div className={styles.resultCard}>
+            <h2>
+              <i className={`fas fa-euro-sign ${styles.resultIcon}`}></i>
+              Prix estimé
+            </h2>
+            <div className={styles.priceGrid}>
+              <div className={styles.priceBox}>
+                <span className={styles.priceLabel}>Prix estimé</span>
+                <span className={styles.priceValue}>{prediction.prix_estime?.toLocaleString()} MRU</span>
+                <span className={styles.priceSub}>({prediction.prix_format})</span>
               </div>
-
-              <div className={styles.interval}>
-                <p>Intervalle de confiance (90%)</p>
-                <p className={styles.intervalRange}>
-                  {prediction.intervalMin.toLocaleString()} MRU - {prediction.intervalMax.toLocaleString()} MRU
-                </p>
+              <div className={styles.priceBox}>
+                <span className={styles.priceLabel}>Prix au m²</span>
+                <span className={styles.priceValue}>{Math.round(prediction.prix_estime / formData.surface_m2).toLocaleString()} MRU</span>
               </div>
+            </div>
 
-              <div className={styles.compare}>
-                <div className={styles.compareItem}>
-                  <span>Prix au m² estimé</span>
-                  <strong>{prediction.prixM2Estime.toLocaleString()} MRU</strong>
+            <div className={styles.details}>
+              <h4>Détails de l'estimation</h4>
+              <div className={styles.detailsGrid}>
+                <div className={styles.detailItem}>
+                  <span>Quartier:</span>
+                  <strong>{formData.quartier}</strong>
                 </div>
-                <div className={styles.compareItem}>
-                  <span>Prix moyen du quartier</span>
-                  <strong>{prediction.prixM2MoyenQuartier.toLocaleString()} MRU</strong>
+                <div className={styles.detailItem}>
+                  <span>Surface:</span>
+                  <strong>{formData.surface_m2} m²</strong>
                 </div>
-                <div className={`${styles.compareBadge} ${parseFloat(prediction.prixM2Compare) < 100 ? styles.below : styles.above}`}>
-                  {parseFloat(prediction.prixM2Compare) < 100 ? '⬇️ Inférieur' : '⬆️ Supérieur'} à la moyenne du quartier
-                  ({prediction.prixM2Compare}%)
+                <div className={styles.detailItem}>
+                  <span>Pièces:</span>
+                  <strong>{Number(formData.nb_chambres) + Number(formData.nb_salons)}</strong>
+                </div>
+                <div className={styles.detailItem}>
+                  <span>Salles de bain:</span>
+                  <strong>{formData.nb_sdb}</strong>
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </Layout>
   );
